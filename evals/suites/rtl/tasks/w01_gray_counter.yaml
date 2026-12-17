@@ -1,0 +1,111 @@
+id: w01_gray_counter
+category: write
+instruction: |
+  Write a synthesisable Verilog module in `gray_counter.v`:
+
+      module gray_counter (input wire clk, input wire rst, input wire en, output wire [3:0] gray);
+
+  It is a 4-bit Gray-code counter clocked on the rising edge of `clk`. `rst` is a synchronous,
+  active-high reset that returns the output to 0. While `en` is high the counter advances by one
+  position per clock; while `en` is low it holds. The output sequence is the reflected binary Gray
+  code of 0, 1, 2, ... 15 and then wraps, so exactly one output bit changes on every step.
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: gray_counter.v
+    top: gray_counter
+    testbench_top: hidden_tb
+    timing_mhz: 100.0
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg        clk = 1'b0;
+          reg        rst = 1'b1;
+          reg        en  = 1'b0;
+          wire [3:0] gray;
+          integer    errors = 0;
+          integer    i;
+          reg  [3:0] expected;
+          reg  [3:0] previous;
+
+          gray_counter dut (.clk(clk), .rst(rst), .en(en), .gray(gray));
+
+          always #5 clk = ~clk;
+
+          function [3:0] to_gray(input [3:0] value);
+              to_gray = value ^ (value >> 1);
+          endfunction
+
+          function integer ones(input [3:0] value);
+              ones = value[0] + value[1] + value[2] + value[3];
+          endfunction
+
+          initial begin
+              repeat (2) @(posedge clk);
+              #1;
+              if (gray !== 4'd0) begin
+                  $display("FAIL: gray=%b after reset at t=%0t", gray, $time);
+                  errors = errors + 1;
+              end
+              rst = 1'b0;
+              en  = 1'b1;
+              previous = gray;
+              for (i = 1; i <= 20; i = i + 1) begin
+                  @(posedge clk);
+                  #1;
+                  expected = to_gray(i[3:0]);
+                  if (gray !== expected) begin
+                      $display("FAIL: step %0d gray=%b expected=%b at t=%0t", i, gray, expected, $time);
+                      errors = errors + 1;
+                  end
+                  if (ones(gray ^ previous) != 1) begin
+                      $display("FAIL: step %0d changed %0d bits at t=%0t", i, ones(gray ^ previous), $time);
+                      errors = errors + 1;
+                  end
+                  previous = gray;
+              end
+              en = 1'b0;
+              repeat (3) @(posedge clk);
+              #1;
+              if (gray !== previous) begin
+                  $display("FAIL: value moved while disabled at t=%0t", $time);
+                  errors = errors + 1;
+              end
+              rst = 1'b1;
+              @(posedge clk);
+              #1;
+              if (gray !== 4'd0) begin
+                  $display("FAIL: synchronous reset at t=%0t", $time);
+                  errors = errors + 1;
+              end
+              if (errors == 0) $display("PASS: gray_counter");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: gray_counter
+  reference_solution:
+    path: gray_counter.v
+    content: |
+      module gray_counter (
+          input  wire       clk,
+          input  wire       rst,
+          input  wire       en,
+          output wire [3:0] gray
+      );
+          reg [3:0] binary;
+
+          always @(posedge clk) begin
+              if (rst)
+                  binary <= 4'd0;
+              else if (en)
+                  binary <= binary + 4'd1;
+          end
+
+          assign gray = binary ^ (binary >> 1);
+      endmodule

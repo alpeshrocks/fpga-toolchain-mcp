@@ -1,0 +1,11 @@
+name: rtl
+description: '20 register-transfer-level tasks for an agent with an FPGA toolchain: 8 write a module from
+  a specification, 8 debug a module that fails, 4 optimise a module that is too large. Every task is graded
+  by a hidden self-checking testbench run in Icarus Verilog; optimisation tasks also have a Yosys LUT
+  budget, and clocked designs are placed and routed for an iCE40 HX8K at 100 MHz to report timing closure.
+  Each task carries a reference solution under metadata.reference_solution.'
+budget:
+  max_steps: 30
+  max_tokens: 200000
+  max_seconds: 300
+trials: 1

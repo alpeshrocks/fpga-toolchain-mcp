@@ -1,0 +1,14 @@
+category: optimise
+top: decade_marker
+file: decade_marker.v
+max_luts: 36
+instruction: |
+  `decade_marker.v` works but is larger and slower than it needs to be:
+
+      module decade_marker (input wire clk, input wire rst,
+                            output reg [15:0] count, output wire tenth);
+
+  `count` starts at 0 after the synchronous, active-high `rst`, increments on every rising clock
+  edge and wraps from 59999 to 0. `tenth` is high whenever `count` modulo 10 equals 9. Keep that
+  behaviour, the module name and the ports, and reduce the area. The result is accepted when it
+  still behaves the same and Yosys `synth_ice40` maps it to at most 36 LUTs (`SB_LUT4` cells).

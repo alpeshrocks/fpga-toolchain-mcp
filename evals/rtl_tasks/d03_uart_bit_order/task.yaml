@@ -1,0 +1,14 @@
+category: debug
+top: serial_tx
+file: serial_tx.v
+instruction: |
+  `serial_tx.v` is a serial transmitter that sends one bit per clock:
+
+      module serial_tx (input wire clk, input wire rst, input wire start, input wire [7:0] data,
+                        output reg tx, output wire busy);
+
+  The line idles high. When `start` is high while idle, the frame begins on the next clock edge:
+  a low start bit, the eight bits of `data` with the least significant bit first, then a high stop
+  bit. `busy` is high from the start bit until the stop bit is on the line. The receiver at the
+  other end decodes 0xA5 correctly but reads 0x01 as 0x80. Find the bug and fix the file in
+  place; keep the module name and ports.

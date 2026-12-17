@@ -1,0 +1,113 @@
+id: o01_tick_divider
+category: optimise
+instruction: |
+  `tick_divider.v` works but is larger than it needs to be:
+
+      module tick_divider (input wire clk, input wire rst, output wire tick);
+
+  After the synchronous, active-high `rst` is released, `tick` is high for one clock cycle in
+  every 200: low for 199 cycles, then high for one, repeating. Keep that behaviour, the module
+  name and the ports, and reduce the area. The result is accepted when it still behaves the same
+  and Yosys `synth_ice40` maps it to at most 20 LUTs (`SB_LUT4` cells).
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+environment:
+  files:
+    tick_divider.v: |
+      module tick_divider (
+          input  wire clk,
+          input  wire rst,
+          output wire tick
+      );
+          reg [31:0] count;
+
+          assign tick = (count == 32'd199);
+
+          always @(posedge clk) begin
+              if (rst)
+                  count <= 32'd0;
+              else if (count == 32'd199)
+                  count <= 32'd0;
+              else
+                  count <= count + 32'd1;
+          end
+      endmodule
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: tick_divider.v
+    top: tick_divider
+    testbench_top: hidden_tb
+    max_luts: 20
+    timing_mhz: 100.0
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg     clk = 1'b0;
+          reg     rst = 1'b1;
+          wire    tick;
+          integer errors = 0;
+          integer cycle;
+          integer ticks = 0;
+          integer last = -1;
+
+          tick_divider dut (.clk(clk), .rst(rst), .tick(tick));
+
+          always #5 clk = ~clk;
+
+          initial begin
+              repeat (2) @(posedge clk);
+              #1 rst = 1'b0;
+              for (cycle = 0; cycle < 1000; cycle = cycle + 1) begin
+                  #2;
+                  if (tick === 1'b1) begin
+                      ticks = ticks + 1;
+                      if (cycle % 200 != 199) begin
+                          $display("FAIL: tick in cycle %0d at t=%0t", cycle, $time);
+                          errors = errors + 1;
+                      end
+                      if (last >= 0 && cycle - last != 200) begin
+                          $display("FAIL: %0d cycles between ticks at t=%0t", cycle - last, $time);
+                          errors = errors + 1;
+                      end
+                      last = cycle;
+                  end else if (tick !== 1'b0) begin
+                      $display("FAIL: tick is %b at t=%0t", tick, $time);
+                      errors = errors + 1;
+                  end
+                  @(posedge clk);
+                  #1;
+              end
+              if (ticks != 5) begin
+                  $display("FAIL: %0d ticks in 1000 cycles, expected 5", ticks);
+                  errors = errors + 1;
+              end
+              if (errors == 0) $display("PASS: tick_divider");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: tick_divider
+  reference_solution:
+    path: tick_divider.v
+    content: |
+      module tick_divider (
+          input  wire clk,
+          input  wire rst,
+          output wire tick
+      );
+          // 0..199 fits in eight bits.
+          reg [7:0] count;
+
+          assign tick = (count == 8'd199);
+
+          always @(posedge clk) begin
+              if (rst || tick)
+                  count <= 8'd0;
+              else
+                  count <= count + 8'd1;
+          end
+      endmodule

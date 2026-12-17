@@ -1,0 +1,72 @@
+id: d08_signed_max
+category: debug
+instruction: |
+  `signed_max.v` should return the larger of two 8-bit two's-complement numbers:
+
+      module signed_max (input wire signed [7:0] a, input wire signed [7:0] b,
+                         output wire signed [7:0] max);
+
+  It is combinational. It works for two positive values, but the larger of -3 and 5 comes out as
+  -3. Find the bug and fix the file in place; keep the module name (the port declarations may
+  change as needed to be correct, but not their names or widths).
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+environment:
+  files:
+    signed_max.v: |
+      module signed_max (
+          input  wire [7:0] a,
+          input  wire [7:0] b,
+          output wire [7:0] max
+      );
+          assign max = (a > b) ? a : b;
+      endmodule
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: signed_max.v
+    top: signed_max
+    testbench_top: hidden_tb
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg  signed [7:0] a, b;
+          wire signed [7:0] max;
+          integer           errors = 0;
+          integer           i, k;
+          integer           expected;
+
+          signed_max dut (.a(a), .b(b), .max(max));
+
+          initial begin
+              for (i = -128; i < 128; i = i + 13) begin
+                  for (k = -128; k < 128; k = k + 11) begin
+                      a = i[7:0];
+                      b = k[7:0];
+                      #1;
+                      expected = (i > k) ? i : k;
+                      if ($signed(max) !== expected) begin
+                          $display("FAIL: max(%0d, %0d) = %0d, expected %0d at t=%0t", i, k, $signed(max), expected, $time);
+                          errors = errors + 1;
+                      end
+                  end
+              end
+              if (errors == 0) $display("PASS: signed_max");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: signed_max
+  reference_solution:
+    path: signed_max.v
+    content: |
+      module signed_max (
+          input  wire signed [7:0] a,
+          input  wire signed [7:0] b,
+          output wire signed [7:0] max
+      );
+          assign max = (a > b) ? a : b;
+      endmodule

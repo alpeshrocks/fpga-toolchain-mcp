@@ -1,0 +1,14 @@
+category: debug
+top: delay_line
+file: delay_line.v
+instruction: |
+  `delay_line.v` should delay an 8-bit sample stream by exactly three clock cycles:
+
+      module delay_line (input wire clk, input wire rst, input wire [7:0] din,
+                         output reg [7:0] dout);
+
+  The line is three registers long: a value sampled from `din` at rising edge K is visible on
+  `dout` right after rising edge K+2, and not before.
+  The synchronous, active-high `rst` clears all three stages. In simulation the data
+  arrives two cycles early. Find the bug and fix the file in place; keep the module name and
+  ports.

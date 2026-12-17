@@ -1,0 +1,11 @@
+category: write
+top: priority_encoder
+file: priority_encoder.v
+instruction: |
+  Write a synthesisable, purely combinational Verilog module in `priority_encoder.v`:
+
+      module priority_encoder (input wire [7:0] req, output reg [2:0] index, output wire valid);
+
+  `valid` is high when any bit of `req` is set. `index` is the position of the highest set bit of
+  `req` (7 for bit 7, down to 0 for bit 0). When no bit is set, `index` is 0 and `valid` is low.
+  The design must not infer a latch.

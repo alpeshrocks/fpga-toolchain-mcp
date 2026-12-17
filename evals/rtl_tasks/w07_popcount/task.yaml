@@ -1,0 +1,10 @@
+category: write
+top: popcount
+file: popcount.v
+instruction: |
+  Write a synthesisable, purely combinational Verilog module in `popcount.v`:
+
+      module popcount (input wire [7:0] data, output reg [3:0] count);
+
+  `count` is the number of bits of `data` that are 1, from 0 to 8. The design must not infer a
+  latch.

@@ -1,0 +1,103 @@
+id: w05_pwm
+category: write
+instruction: |
+  Write a synthesisable Verilog module in `pwm.v`:
+
+      module pwm (input wire clk, input wire rst, input wire [7:0] duty, output wire out);
+
+  A pulse-width modulator with a period of 256 clock cycles. A free-running 8-bit counter starts
+  at 0 after the synchronous, active-high reset `rst` and increments on every rising clock edge,
+  wrapping from 255 to 0. `out` is high while the counter is less than `duty`, so the output is
+  high for exactly `duty` cycles of each period, as one contiguous pulse at the start of the
+  period, and a duty of 0 keeps it low.
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: pwm.v
+    top: pwm
+    testbench_top: hidden_tb
+    timing_mhz: 100.0
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg        clk = 1'b0;
+          reg        rst = 1'b1;
+          reg  [7:0] duty = 8'd0;
+          wire       out;
+          integer    errors = 0;
+          integer    i;
+          integer    high;
+          integer    falls;
+          reg        previous;
+
+          pwm dut (.clk(clk), .rst(rst), .duty(duty), .out(out));
+
+          always #5 clk = ~clk;
+
+          task measure(input [7:0] value);
+              begin
+                  rst = 1'b1;
+                  duty = value;
+                  @(posedge clk);
+                  #1 rst = 1'b0;
+                  high = 0;
+                  falls = 0;
+                  previous = out;
+                  for (i = 0; i < 256; i = i + 1) begin
+                      #1;
+                      if (out === 1'b1) high = high + 1;
+                      if (previous === 1'b1 && out === 1'b0) falls = falls + 1;
+                      previous = out;
+                      @(posedge clk);
+                      #1;
+                  end
+                  if (high != value) begin
+                      $display("FAIL: duty=%0d gave %0d high cycles in a period at t=%0t", value, high, $time);
+                      errors = errors + 1;
+                  end
+                  if (value != 0 && value != 255 && falls != 1) begin
+                      $display("FAIL: duty=%0d output fell %0d times in a period at t=%0t", value, falls, $time);
+                      errors = errors + 1;
+                  end
+              end
+          endtask
+
+          initial begin
+              repeat (2) @(posedge clk);
+              measure(8'd0);
+              measure(8'd1);
+              measure(8'd64);
+              measure(8'd128);
+              measure(8'd200);
+              measure(8'd255);
+              if (errors == 0) $display("PASS: pwm");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: pwm
+  reference_solution:
+    path: pwm.v
+    content: |
+      module pwm (
+          input  wire       clk,
+          input  wire       rst,
+          input  wire [7:0] duty,
+          output wire       out
+      );
+          reg [7:0] counter;
+
+          always @(posedge clk) begin
+              if (rst)
+                  counter <= 8'd0;
+              else
+                  counter <= counter + 8'd1;
+          end
+
+          assign out = counter < duty;
+      endmodule

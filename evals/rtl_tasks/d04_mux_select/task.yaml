@@ -1,0 +1,11 @@
+category: debug
+top: bus_mux
+file: bus_mux.v
+instruction: |
+  `bus_mux.v` is a combinational four-way multiplexer of 8-bit buses:
+
+      module bus_mux (input wire [1:0] sel, input wire [7:0] a, input wire [7:0] b,
+                      input wire [7:0] c, input wire [7:0] d, output reg [7:0] y);
+
+  `y` is `a`, `b`, `c` or `d` for `sel` equal to 0, 1, 2 or 3. One of the four channels delivers
+  another channel's data. Find the bug and fix the file in place; keep the module name and ports.

@@ -1,0 +1,96 @@
+id: o02_shared_adder
+category: optimise
+instruction: |
+  `select_add.v` works but is larger than it needs to be:
+
+      module select_add (input wire sel, input wire [15:0] a, input wire [15:0] b,
+                         input wire [15:0] c, output wire [15:0] y);
+
+  It is combinational: `y` is `a + b` when `sel` is high and `a + c` when `sel` is low, truncated
+  to 16 bits. Keep that behaviour, the module name and the ports, and reduce the area. The result
+  is accepted when it still behaves the same and Yosys `synth_ice40` maps it to at most 36 LUTs
+  (`SB_LUT4` cells).
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+environment:
+  files:
+    select_add.v: |
+      module select_add (
+          input  wire        sel,
+          input  wire [15:0] a,
+          input  wire [15:0] b,
+          input  wire [15:0] c,
+          output wire [15:0] y
+      );
+          wire [15:0] with_b = a + b;
+          wire [15:0] with_c = a + c;
+
+          assign y = sel ? with_b : with_c;
+      endmodule
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: select_add.v
+    top: select_add
+    testbench_top: hidden_tb
+    max_luts: 36
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg         sel;
+          reg  [15:0] a, b, c;
+          wire [15:0] y;
+          integer     errors = 0;
+          integer     i;
+          reg  [15:0] expected;
+          reg  [31:0] state = 32'h1234_5678;
+
+          select_add dut (.sel(sel), .a(a), .b(b), .c(c), .y(y));
+
+          task step;
+              begin
+                  state = state ^ (state << 13);
+                  state = state ^ (state >> 17);
+                  state = state ^ (state << 5);
+              end
+          endtask
+
+          initial begin
+              for (i = 0; i < 200; i = i + 1) begin
+                  step; a = state[15:0];
+                  step; b = state[15:0];
+                  step; c = state[15:0];
+                  sel = state[16];
+                  if (i == 0) begin a = 16'hFFFF; b = 16'h0001; c = 16'hFFFF; sel = 1'b1; end
+                  if (i == 1) begin a = 16'hFFFF; b = 16'h0001; c = 16'hFFFF; sel = 1'b0; end
+                  #1;
+                  expected = sel ? (a + b) : (a + c);
+                  if (y !== expected) begin
+                      $display("FAIL: sel=%b a=%h b=%h c=%h y=%h expected=%h at t=%0t", sel, a, b, c, y, expected, $time);
+                      errors = errors + 1;
+                  end
+              end
+              if (errors == 0) $display("PASS: select_add");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: select_add
+  reference_solution:
+    path: select_add.v
+    content: |
+      module select_add (
+          input  wire        sel,
+          input  wire [15:0] a,
+          input  wire [15:0] b,
+          input  wire [15:0] c,
+          output wire [15:0] y
+      );
+          // One adder: choose the operand first, then add.
+          wire [15:0] operand = sel ? b : c;
+
+          assign y = a + operand;
+      endmodule

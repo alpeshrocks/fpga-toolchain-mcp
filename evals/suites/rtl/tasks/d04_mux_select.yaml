@@ -1,0 +1,98 @@
+id: d04_mux_select
+category: debug
+instruction: |
+  `bus_mux.v` is a combinational four-way multiplexer of 8-bit buses:
+
+      module bus_mux (input wire [1:0] sel, input wire [7:0] a, input wire [7:0] b,
+                      input wire [7:0] c, input wire [7:0] d, output reg [7:0] y);
+
+  `y` is `a`, `b`, `c` or `d` for `sel` equal to 0, 1, 2 or 3. One of the four channels delivers
+  another channel's data. Find the bug and fix the file in place; keep the module name and ports.
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+environment:
+  files:
+    bus_mux.v: |
+      module bus_mux (
+          input  wire [1:0] sel,
+          input  wire [7:0] a,
+          input  wire [7:0] b,
+          input  wire [7:0] c,
+          input  wire [7:0] d,
+          output reg  [7:0] y
+      );
+          always @* begin
+              case (sel)
+                  2'd0:    y = a;
+                  2'd1:    y = b;
+                  2'd2:    y = b;
+                  default: y = d;
+              endcase
+          end
+      endmodule
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: bus_mux.v
+    top: bus_mux
+    testbench_top: hidden_tb
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg  [1:0] sel;
+          reg  [7:0] a, b, c, d;
+          wire [7:0] y;
+          integer    errors = 0;
+          integer    i;
+          reg  [7:0] expected;
+
+          bus_mux dut (.sel(sel), .a(a), .b(b), .c(c), .d(d), .y(y));
+
+          initial begin
+              for (i = 0; i < 32; i = i + 1) begin
+                  a = 8'h11 + i[7:0];
+                  b = 8'h52 - i[7:0];
+                  c = 8'h93 ^ {i[3:0], i[3:0]};
+                  d = 8'hD4 + (i[7:0] << 1);
+                  sel = i[1:0];
+                  #1;
+                  case (sel)
+                      2'd0: expected = a;
+                      2'd1: expected = b;
+                      2'd2: expected = c;
+                      default: expected = d;
+                  endcase
+                  if (y !== expected) begin
+                      $display("FAIL: sel=%0d y=%h expected=%h at t=%0t", sel, y, expected, $time);
+                      errors = errors + 1;
+                  end
+              end
+              if (errors == 0) $display("PASS: bus_mux");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: bus_mux
+  reference_solution:
+    path: bus_mux.v
+    content: |
+      module bus_mux (
+          input  wire [1:0] sel,
+          input  wire [7:0] a,
+          input  wire [7:0] b,
+          input  wire [7:0] c,
+          input  wire [7:0] d,
+          output reg  [7:0] y
+      );
+          always @* begin
+              case (sel)
+                  2'd0:    y = a;
+                  2'd1:    y = b;
+                  2'd2:    y = c;
+                  default: y = d;
+              endcase
+          end
+      endmodule

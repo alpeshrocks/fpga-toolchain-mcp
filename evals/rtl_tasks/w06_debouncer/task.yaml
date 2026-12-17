@@ -1,0 +1,13 @@
+category: write
+top: debouncer
+file: debouncer.v
+instruction: |
+  Write a synthesisable Verilog module in `debouncer.v`:
+
+      module debouncer #(parameter STABLE = 4)
+                        (input wire clk, input wire rst, input wire din, output reg dout);
+
+  `dout` follows `din` only after `din` has differed from `dout` for `STABLE` consecutive rising
+  clock edges; `dout` changes on that `STABLE`-th edge. Any edge at which `din` equals `dout`
+  restarts the count, so a shorter glitch has no effect. The synchronous, active-high reset `rst`
+  sets `dout` to 0 and clears the count. `STABLE` is at most 255.

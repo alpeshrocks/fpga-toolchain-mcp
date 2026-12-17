@@ -1,0 +1,115 @@
+id: w04_shift_register
+category: write
+instruction: |
+  Write a synthesisable Verilog module in `shift_register.v`:
+
+      module shift_register (input wire clk, input wire rst, input wire load, input wire shift,
+                             input wire [7:0] din, input wire serial_in,
+                             output reg [7:0] q, output wire serial_out);
+
+  An 8-bit register clocked on the rising edge of `clk`, with this priority on each edge:
+  synchronous active-high `rst` clears `q`; otherwise `load` copies `din` into `q`; otherwise
+  `shift` shifts `q` left by one, bringing `serial_in` into bit 0; otherwise `q` holds.
+  `serial_out` is always bit 7 of `q`.
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: shift_register.v
+    top: shift_register
+    testbench_top: hidden_tb
+    timing_mhz: 100.0
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg        clk = 1'b0;
+          reg        rst = 1'b1;
+          reg        load = 1'b0;
+          reg        shift = 1'b0;
+          reg  [7:0] din = 8'd0;
+          reg        serial_in = 1'b0;
+          wire [7:0] q;
+          wire       serial_out;
+          integer    errors = 0;
+          integer    i;
+          reg  [7:0] model;
+          reg [15:0] stream = 16'b1011_0010_1110_0101;
+
+          shift_register dut (
+              .clk(clk), .rst(rst), .load(load), .shift(shift), .din(din),
+              .serial_in(serial_in), .q(q), .serial_out(serial_out)
+          );
+
+          always #5 clk = ~clk;
+
+          task check(input [255:0] what);
+              begin
+                  if (q !== model) begin
+                      $display("FAIL: %0s: q=%b expected=%b at t=%0t", what, q, model, $time);
+                      errors = errors + 1;
+                  end
+                  if (serial_out !== model[7]) begin
+                      $display("FAIL: %0s: serial_out=%b expected=%b at t=%0t", what, serial_out, model[7], $time);
+                      errors = errors + 1;
+                  end
+              end
+          endtask
+
+          initial begin
+              repeat (2) @(posedge clk);
+              #1 model = 8'd0;
+              check("reset");
+              rst = 1'b0;
+              din = 8'hA5; load = 1'b1; shift = 1'b1;
+              @(posedge clk);
+              #1 model = 8'hA5;
+              check("load wins over shift");
+              load = 1'b0;
+              for (i = 0; i < 16; i = i + 1) begin
+                  serial_in = stream[i];
+                  @(posedge clk);
+                  #1 model = {model[6:0], stream[i]};
+                  check("shift left");
+              end
+              shift = 1'b0;
+              serial_in = ~serial_in;
+              repeat (2) @(posedge clk);
+              #1 check("hold");
+              rst = 1'b1;
+              @(posedge clk);
+              #1 model = 8'd0;
+              check("synchronous reset");
+              if (errors == 0) $display("PASS: shift_register");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: shift_register
+  reference_solution:
+    path: shift_register.v
+    content: |
+      module shift_register (
+          input  wire       clk,
+          input  wire       rst,
+          input  wire       load,
+          input  wire       shift,
+          input  wire [7:0] din,
+          input  wire       serial_in,
+          output reg  [7:0] q,
+          output wire       serial_out
+      );
+          assign serial_out = q[7];
+
+          always @(posedge clk) begin
+              if (rst)
+                  q <= 8'd0;
+              else if (load)
+                  q <= din;
+              else if (shift)
+                  q <= {q[6:0], serial_in};
+          end
+      endmodule

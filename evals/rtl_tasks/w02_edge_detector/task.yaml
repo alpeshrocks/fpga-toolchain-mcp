@@ -1,0 +1,13 @@
+category: write
+top: edge_detector
+file: edge_detector.v
+instruction: |
+  Write a synthesisable Verilog module in `edge_detector.v`:
+
+      module edge_detector (input wire clk, input wire rst, input wire din,
+                            output wire rise, output wire fall);
+
+  `din` is synchronous to `clk`. The module remembers the value `din` had at the previous rising
+  clock edge (0 after the synchronous, active-high reset `rst`). `rise` is high, combinationally,
+  whenever `din` is 1 and the remembered value is 0; `fall` is high whenever `din` is 0 and the
+  remembered value is 1. Each pulse therefore lasts until the next rising clock edge and no longer.

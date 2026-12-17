@@ -1,0 +1,194 @@
+id: d02_fifo_full
+category: debug
+instruction: |
+  `small_fifo.v` is a synchronous first-in first-out buffer with four 8-bit entries:
+
+      module small_fifo (input wire clk, input wire rst, input wire push, input wire pop,
+                         input wire [7:0] din, output wire [7:0] dout,
+                         output wire full, output wire empty);
+
+  `dout` always shows the oldest entry. A push is accepted when the buffer is not full, a pop when
+  it is not empty; both may happen in the same cycle. `full` must be high exactly when four
+  entries are stored. In the field the buffer never holds more than three entries. Find the bug
+  and fix the file in place; keep the module name and ports.
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+environment:
+  files:
+    small_fifo.v: |
+      module small_fifo (
+          input  wire       clk,
+          input  wire       rst,
+          input  wire       push,
+          input  wire       pop,
+          input  wire [7:0] din,
+          output wire [7:0] dout,
+          output wire       full,
+          output wire       empty
+      );
+          reg [7:0] memory [0:3];
+          reg [1:0] read_pointer;
+          reg [1:0] write_pointer;
+          reg [2:0] level;
+
+          assign full  = (level == 3'd3);
+          assign empty = (level == 3'd0);
+          assign dout  = memory[read_pointer];
+
+          wire do_push = push && !full;
+          wire do_pop  = pop && !empty;
+
+          always @(posedge clk) begin
+              if (rst) begin
+                  read_pointer  <= 2'd0;
+                  write_pointer <= 2'd0;
+                  level         <= 3'd0;
+              end else begin
+                  if (do_push) begin
+                      memory[write_pointer] <= din;
+                      write_pointer         <= write_pointer + 2'd1;
+                  end
+                  if (do_pop)
+                      read_pointer <= read_pointer + 2'd1;
+                  if (do_push && !do_pop)
+                      level <= level + 3'd1;
+                  else if (do_pop && !do_push)
+                      level <= level - 3'd1;
+              end
+          end
+      endmodule
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: small_fifo.v
+    top: small_fifo
+    testbench_top: hidden_tb
+    timing_mhz: 100.0
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg        clk = 1'b0;
+          reg        rst = 1'b1;
+          reg        push = 1'b0;
+          reg        pop = 1'b0;
+          reg  [7:0] din = 8'd0;
+          wire [7:0] dout;
+          wire       full;
+          wire       empty;
+          integer    errors = 0;
+          integer    i;
+
+          small_fifo dut (
+              .clk(clk), .rst(rst), .push(push), .pop(pop), .din(din),
+              .dout(dout), .full(full), .empty(empty)
+          );
+
+          always #5 clk = ~clk;
+
+          task flags(input expected_full, input expected_empty, input [255:0] what);
+              begin
+                  if (full !== expected_full || empty !== expected_empty) begin
+                      $display("FAIL: %0s: full=%b empty=%b expected full=%b empty=%b at t=%0t",
+                               what, full, empty, expected_full, expected_empty, $time);
+                      errors = errors + 1;
+                  end
+              end
+          endtask
+
+          initial begin
+              repeat (2) @(posedge clk);
+              #1 rst = 1'b0;
+              flags(1'b0, 1'b1, "empty after reset");
+              for (i = 0; i < 4; i = i + 1) begin
+                  flags(1'b0, i == 0, "room before the fourth push");
+                  din = 8'h10 + i[7:0];
+                  push = 1'b1;
+                  @(posedge clk);
+                  #1 push = 1'b0;
+              end
+              flags(1'b1, 1'b0, "full after four pushes");
+              din = 8'hEE; push = 1'b1;
+              @(posedge clk);
+              #1 push = 1'b0;
+              flags(1'b1, 1'b0, "a push when full is ignored");
+              for (i = 0; i < 4; i = i + 1) begin
+                  if (dout !== 8'h10 + i[7:0]) begin
+                      $display("FAIL: pop %0d returned %h expected %h at t=%0t", i, dout, 8'h10 + i[7:0], $time);
+                      errors = errors + 1;
+                  end
+                  pop = 1'b1;
+                  @(posedge clk);
+                  #1 pop = 1'b0;
+              end
+              flags(1'b0, 1'b1, "empty after four pops");
+              pop = 1'b1;
+              @(posedge clk);
+              #1 pop = 1'b0;
+              flags(1'b0, 1'b1, "a pop when empty is ignored");
+              din = 8'h77; push = 1'b1;
+              @(posedge clk);
+              #1 din = 8'h78; pop = 1'b1;
+              if (dout !== 8'h77) begin
+                  $display("FAIL: dout=%h expected 77 at t=%0t", dout, $time);
+                  errors = errors + 1;
+              end
+              @(posedge clk);
+              #1 push = 1'b0; pop = 1'b0;
+              flags(1'b0, 1'b0, "push and pop together keep the level");
+              if (dout !== 8'h78) begin
+                  $display("FAIL: dout=%h expected 78 at t=%0t", dout, $time);
+                  errors = errors + 1;
+              end
+              if (errors == 0) $display("PASS: small_fifo");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: small_fifo
+  reference_solution:
+    path: small_fifo.v
+    content: |
+      module small_fifo (
+          input  wire       clk,
+          input  wire       rst,
+          input  wire       push,
+          input  wire       pop,
+          input  wire [7:0] din,
+          output wire [7:0] dout,
+          output wire       full,
+          output wire       empty
+      );
+          reg [7:0] memory [0:3];
+          reg [1:0] read_pointer;
+          reg [1:0] write_pointer;
+          reg [2:0] level;
+
+          assign full  = (level == 3'd4);
+          assign empty = (level == 3'd0);
+          assign dout  = memory[read_pointer];
+
+          wire do_push = push && !full;
+          wire do_pop  = pop && !empty;
+
+          always @(posedge clk) begin
+              if (rst) begin
+                  read_pointer  <= 2'd0;
+                  write_pointer <= 2'd0;
+                  level         <= 3'd0;
+              end else begin
+                  if (do_push) begin
+                      memory[write_pointer] <= din;
+                      write_pointer         <= write_pointer + 2'd1;
+                  end
+                  if (do_pop)
+                      read_pointer <= read_pointer + 2'd1;
+                  if (do_push && !do_pop)
+                      level <= level + 3'd1;
+                  else if (do_pop && !do_push)
+                      level <= level - 3'd1;
+              end
+          end
+      endmodule

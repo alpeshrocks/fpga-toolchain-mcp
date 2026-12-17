@@ -1,0 +1,101 @@
+id: w08_sequence_detector
+category: write
+instruction: |
+  Write a synthesisable Verilog module in `sequence_detector.v`:
+
+      module sequence_detector (input wire clk, input wire rst, input wire din,
+                                output wire detected);
+
+  One bit arrives on `din` per rising clock edge. `detected` is a combinational (Mealy) output:
+  it is high during the cycle in which the current `din` completes the sequence 1, 0, 1, 1, that
+  is, when the three bits sampled at the three previous clock edges were 1, 0, 1 in that order and
+  `din` is now 1. Matches may overlap: in 1011011 both the fourth and the seventh bit complete a
+  match. The synchronous, active-high reset `rst` makes the detector forget every bit seen so far.
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: sequence_detector.v
+    top: sequence_detector
+    testbench_top: hidden_tb
+    timing_mhz: 100.0
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg     clk = 1'b0;
+          reg     rst = 1'b1;
+          reg     din = 1'b0;
+          wire    detected;
+          integer errors = 0;
+          integer i;
+          integer hits = 0;
+          reg [39:0] stream = 40'b1011_0110_1101_1010_1100_1011_0111_0101_1011_0000;
+          reg  [3:0] window;
+          reg        expected;
+
+          sequence_detector dut (.clk(clk), .rst(rst), .din(din), .detected(detected));
+
+          always #5 clk = ~clk;
+
+          initial begin
+              repeat (2) @(posedge clk);
+              #1 rst = 1'b0;
+              window = 4'b0000;
+              for (i = 39; i >= 0; i = i - 1) begin
+                  din = stream[i];
+                  window = {window[2:0], din};
+                  expected = (window == 4'b1011);
+                  #2;
+                  if (detected !== expected) begin
+                      $display("FAIL: bit %0d detected=%b expected=%b at t=%0t", 39 - i, detected, expected, $time);
+                      errors = errors + 1;
+                  end
+                  if (expected) hits = hits + 1;
+                  @(posedge clk);
+                  #1;
+              end
+              if (hits < 5) begin
+                  $display("FAIL: testbench stream has only %0d matches", hits);
+                  errors = errors + 1;
+              end
+              // A reset in the middle of a match must forget the history.
+              din = 1'b1; @(posedge clk); #1;
+              din = 1'b0; @(posedge clk); #1;
+              din = 1'b1; rst = 1'b1; @(posedge clk); #1;
+              rst = 1'b0;
+              #2;
+              if (detected !== 1'b0) begin
+                  $display("FAIL: history survived the reset at t=%0t", $time);
+                  errors = errors + 1;
+              end
+              if (errors == 0) $display("PASS: sequence_detector");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: sequence_detector
+  reference_solution:
+    path: sequence_detector.v
+    content: |
+      module sequence_detector (
+          input  wire clk,
+          input  wire rst,
+          input  wire din,
+          output wire detected
+      );
+          // The last three bits seen; enough to recognise 1011 when the fourth arrives.
+          reg [2:0] history;
+
+          always @(posedge clk) begin
+              if (rst)
+                  history <= 3'b000;
+              else
+                  history <= {history[1:0], din};
+          end
+
+          assign detected = (history == 3'b101) && din;
+      endmodule

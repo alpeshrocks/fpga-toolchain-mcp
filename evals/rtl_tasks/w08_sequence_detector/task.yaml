@@ -1,0 +1,14 @@
+category: write
+top: sequence_detector
+file: sequence_detector.v
+instruction: |
+  Write a synthesisable Verilog module in `sequence_detector.v`:
+
+      module sequence_detector (input wire clk, input wire rst, input wire din,
+                                output wire detected);
+
+  One bit arrives on `din` per rising clock edge. `detected` is a combinational (Mealy) output:
+  it is high during the cycle in which the current `din` completes the sequence 1, 0, 1, 1, that
+  is, when the three bits sampled at the three previous clock edges were 1, 0, 1 in that order and
+  `din` is now 1. Matches may overlap: in 1011011 both the fourth and the seventh bit complete a
+  match. The synchronous, active-high reset `rst` makes the detector forget every bit seen so far.

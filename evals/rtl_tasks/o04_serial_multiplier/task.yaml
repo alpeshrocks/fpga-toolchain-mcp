@@ -1,0 +1,19 @@
+category: optimise
+top: multiplier
+file: multiplier.v
+max_luts: 60
+instruction: |
+  `multiplier.v` works but its single-cycle array multiplier is too large for the device:
+
+      module multiplier (input wire clk, input wire rst, input wire start,
+                         input wire [7:0] a, input wire [7:0] b,
+                         output reg [15:0] product, output reg done);
+
+  The interface contract is looser than the current implementation: `start` is high for one clock
+  cycle while the module is idle, and `a` and `b` are valid only during that cycle. Some time
+  later, at most 16 clock cycles after the start cycle, `done` must be high for exactly one cycle
+  with `product` equal to the unsigned product `a * b`; `product` then holds until the next
+  operation finishes. `start` is never raised again before `done`. The synchronous, active-high
+  `rst` returns the module to idle. Use the slack in that contract to reduce the area, keeping the
+  module name and the ports. The result is accepted when it meets the contract and Yosys
+  `synth_ice40` maps it to at most 60 LUTs (`SB_LUT4` cells).

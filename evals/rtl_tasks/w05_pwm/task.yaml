@@ -1,0 +1,13 @@
+category: write
+top: pwm
+file: pwm.v
+instruction: |
+  Write a synthesisable Verilog module in `pwm.v`:
+
+      module pwm (input wire clk, input wire rst, input wire [7:0] duty, output wire out);
+
+  A pulse-width modulator with a period of 256 clock cycles. A free-running 8-bit counter starts
+  at 0 after the synchronous, active-high reset `rst` and increments on every rising clock edge,
+  wrapping from 255 to 0. `out` is high while the counter is less than `duty`, so the output is
+  high for exactly `duty` cycles of each period, as one contiguous pulse at the start of the
+  period, and a duty of 0 keeps it low.

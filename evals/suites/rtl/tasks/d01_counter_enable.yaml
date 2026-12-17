@@ -1,0 +1,118 @@
+id: d01_counter_enable
+category: debug
+instruction: |
+  `event_counter.v` is meant to be an 8-bit event counter:
+
+      module event_counter (input wire clk, input wire rst, input wire en,
+                            output reg [7:0] count, output wire wrap);
+
+  On each rising clock edge the synchronous, active-high `rst` clears `count`; otherwise `count`
+  increments only when `en` is high and holds when `en` is low. `wrap` is high when `en` is high
+  and `count` is 255. Users report that the count keeps advancing between events. Find the bug
+  and fix the file in place; keep the module name and ports.
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+environment:
+  files:
+    event_counter.v: |
+      module event_counter (
+          input  wire       clk,
+          input  wire       rst,
+          input  wire       en,
+          output reg  [7:0] count,
+          output wire       wrap
+      );
+          assign wrap = en && (count == 8'hFF);
+
+          always @(posedge clk) begin
+              if (rst)
+                  count <= 8'd0;
+              else
+                  count <= count + 8'd1;
+          end
+      endmodule
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: event_counter.v
+    top: event_counter
+    testbench_top: hidden_tb
+    timing_mhz: 100.0
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg        clk = 1'b0;
+          reg        rst = 1'b1;
+          reg        en  = 1'b0;
+          wire [7:0] count;
+          wire       wrap;
+          integer    errors = 0;
+          integer    i;
+
+          event_counter dut (.clk(clk), .rst(rst), .en(en), .count(count), .wrap(wrap));
+
+          always #5 clk = ~clk;
+
+          task check(input [7:0] expected, input [255:0] what);
+              begin
+                  if (count !== expected) begin
+                      $display("FAIL: %0s: count=%0d expected=%0d at t=%0t", what, count, expected, $time);
+                      errors = errors + 1;
+                  end
+              end
+          endtask
+
+          initial begin
+              repeat (2) @(posedge clk);
+              #1 check(8'd0, "reset");
+              rst = 1'b0;
+              en  = 1'b1;
+              repeat (5) @(posedge clk);
+              #1 check(8'd5, "counts when enabled");
+              en = 1'b0;
+              repeat (4) @(posedge clk);
+              #1 check(8'd5, "holds when disabled");
+              en = 1'b1;
+              for (i = 0; i < 250; i = i + 1) @(posedge clk);
+              #1 check(8'd255, "reaches maximum");
+              if (wrap !== 1'b1) begin
+                  $display("FAIL: wrap not asserted at maximum at t=%0t", $time);
+                  errors = errors + 1;
+              end
+              en = 1'b0;
+              #1;
+              if (wrap !== 1'b0) begin
+                  $display("FAIL: wrap asserted while disabled at t=%0t", $time);
+                  errors = errors + 1;
+              end
+              en = 1'b1;
+              @(posedge clk);
+              #1 check(8'd0, "wraps to zero");
+              if (errors == 0) $display("PASS: event_counter");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: event_counter
+  reference_solution:
+    path: event_counter.v
+    content: |
+      module event_counter (
+          input  wire       clk,
+          input  wire       rst,
+          input  wire       en,
+          output reg  [7:0] count,
+          output wire       wrap
+      );
+          assign wrap = en && (count == 8'hFF);
+
+          always @(posedge clk) begin
+              if (rst)
+                  count <= 8'd0;
+              else if (en)
+                  count <= count + 8'd1;
+          end
+      endmodule

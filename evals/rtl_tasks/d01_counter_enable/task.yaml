@@ -1,0 +1,13 @@
+category: debug
+top: event_counter
+file: event_counter.v
+instruction: |
+  `event_counter.v` is meant to be an 8-bit event counter:
+
+      module event_counter (input wire clk, input wire rst, input wire en,
+                            output reg [7:0] count, output wire wrap);
+
+  On each rising clock edge the synchronous, active-high `rst` clears `count`; otherwise `count`
+  increments only when `en` is high and holds when `en` is low. `wrap` is high when `en` is high
+  and `count` is 255. Users report that the count keeps advancing between events. Find the bug
+  and fix the file in place; keep the module name and ports.

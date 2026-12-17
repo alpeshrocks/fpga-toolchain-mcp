@@ -1,0 +1,88 @@
+id: d06_saturating_add
+category: debug
+instruction: |
+  `saturating_add.v` is a combinational unsigned 8-bit adder that must clamp instead of wrapping:
+
+      module saturating_add (input wire [7:0] a, input wire [7:0] b,
+                             output wire [7:0] sum, output wire saturated);
+
+  When `a + b` is at most 255, `sum` is the exact result and `saturated` is low. When it exceeds
+  255, `sum` is 255 and `saturated` is high. The audio path that uses it clicks loudly on loud
+  passages: 200 + 100 comes out as 44. Find the bug and fix the file in place; keep the module
+  name and ports.
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+environment:
+  files:
+    saturating_add.v: |
+      module saturating_add (
+          input  wire [7:0] a,
+          input  wire [7:0] b,
+          output wire [7:0] sum,
+          output wire       saturated
+      );
+          wire [7:0] wide = a + b;
+
+          assign saturated = (wide > 8'hFF);
+          assign sum       = saturated ? 8'hFF : wide;
+      endmodule
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: saturating_add.v
+    top: saturating_add
+    testbench_top: hidden_tb
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg  [7:0] a, b;
+          wire [7:0] sum;
+          wire       saturated;
+          integer    errors = 0;
+          integer    i, k;
+          integer    exact;
+
+          saturating_add dut (.a(a), .b(b), .sum(sum), .saturated(saturated));
+
+          initial begin
+              for (i = 0; i < 256; i = i + 17) begin
+                  for (k = 0; k < 256; k = k + 15) begin
+                      a = i[7:0];
+                      b = k[7:0];
+                      #1;
+                      exact = i + k;
+                      if (exact > 255) begin
+                          if (sum !== 8'hFF || saturated !== 1'b1) begin
+                              $display("FAIL: %0d + %0d gave sum=%0d saturated=%b, expected 255 and 1 at t=%0t",
+                                       i, k, sum, saturated, $time);
+                              errors = errors + 1;
+                          end
+                      end else if (sum !== exact[7:0] || saturated !== 1'b0) begin
+                          $display("FAIL: %0d + %0d gave sum=%0d saturated=%b at t=%0t", i, k, sum, saturated, $time);
+                          errors = errors + 1;
+                      end
+                  end
+              end
+              if (errors == 0) $display("PASS: saturating_add");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: saturating_add
+  reference_solution:
+    path: saturating_add.v
+    content: |
+      module saturating_add (
+          input  wire [7:0] a,
+          input  wire [7:0] b,
+          output wire [7:0] sum,
+          output wire       saturated
+      );
+          wire [8:0] wide = {1'b0, a} + {1'b0, b};
+
+          assign saturated = wide[8];
+          assign sum       = saturated ? 8'hFF : wide[7:0];
+      endmodule

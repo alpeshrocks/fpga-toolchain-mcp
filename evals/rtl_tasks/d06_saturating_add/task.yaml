@@ -1,0 +1,13 @@
+category: debug
+top: saturating_add
+file: saturating_add.v
+instruction: |
+  `saturating_add.v` is a combinational unsigned 8-bit adder that must clamp instead of wrapping:
+
+      module saturating_add (input wire [7:0] a, input wire [7:0] b,
+                             output wire [7:0] sum, output wire saturated);
+
+  When `a + b` is at most 255, `sum` is the exact result and `saturated` is low. When it exceeds
+  255, `sum` is 255 and `saturated` is high. The audio path that uses it clicks loudly on loud
+  passages: 200 + 100 comes out as 44. Find the bug and fix the file in place; keep the module
+  name and ports.

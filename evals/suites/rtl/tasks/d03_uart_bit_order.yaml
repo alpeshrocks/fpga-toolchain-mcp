@@ -1,0 +1,174 @@
+id: d03_uart_bit_order
+category: debug
+instruction: |
+  `serial_tx.v` is a serial transmitter that sends one bit per clock:
+
+      module serial_tx (input wire clk, input wire rst, input wire start, input wire [7:0] data,
+                        output reg tx, output wire busy);
+
+  The line idles high. When `start` is high while idle, the frame begins on the next clock edge:
+  a low start bit, the eight bits of `data` with the least significant bit first, then a high stop
+  bit. `busy` is high from the start bit until the stop bit is on the line. The receiver at the
+  other end decodes 0xA5 correctly but reads 0x01 as 0x80. Find the bug and fix the file in
+  place; keep the module name and ports.
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+environment:
+  files:
+    serial_tx.v: |
+      module serial_tx (
+          input  wire       clk,
+          input  wire       rst,
+          input  wire       start,
+          input  wire [7:0] data,
+          output reg        tx,
+          output wire       busy
+      );
+          // One clock per bit: start bit, eight data bits least significant first, stop bit.
+          reg [3:0] position;
+          reg [7:0] shifter;
+
+          assign busy = (position != 4'd0);
+
+          always @(posedge clk) begin
+              if (rst) begin
+                  tx       <= 1'b1;
+                  position <= 4'd0;
+                  shifter  <= 8'd0;
+              end else if (position == 4'd0) begin
+                  tx <= 1'b1;
+                  if (start) begin
+                      tx       <= 1'b0;
+                      shifter  <= data;
+                      position <= 4'd1;
+                  end
+              end else if (position <= 4'd8) begin
+                  tx       <= shifter[7];
+                  shifter  <= {shifter[6:0], 1'b0};
+                  position <= position + 4'd1;
+              end else begin
+                  tx       <= 1'b1;
+                  position <= 4'd0;
+              end
+          end
+      endmodule
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: serial_tx.v
+    top: serial_tx
+    testbench_top: hidden_tb
+    timing_mhz: 100.0
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg        clk = 1'b0;
+          reg        rst = 1'b1;
+          reg        start = 1'b0;
+          reg  [7:0] data = 8'd0;
+          wire       tx;
+          wire       busy;
+          integer    errors = 0;
+          integer    i;
+          reg  [7:0] received;
+
+          serial_tx dut (.clk(clk), .rst(rst), .start(start), .data(data), .tx(tx), .busy(busy));
+
+          always #5 clk = ~clk;
+
+          task send(input [7:0] value);
+              begin
+                  data = value;
+                  start = 1'b1;
+                  @(posedge clk);
+                  #1 start = 1'b0;
+                  if (tx !== 1'b0) begin
+                      $display("FAIL: no start bit for %h at t=%0t", value, $time);
+                      errors = errors + 1;
+                  end
+                  if (busy !== 1'b1) begin
+                      $display("FAIL: busy low during frame %h at t=%0t", value, $time);
+                      errors = errors + 1;
+                  end
+                  for (i = 0; i < 8; i = i + 1) begin
+                      @(posedge clk);
+                      #1 received[i] = tx;
+                  end
+                  if (received !== value) begin
+                      $display("FAIL: sent %h, line carried %h (least significant bit first) at t=%0t",
+                               value, received, $time);
+                      errors = errors + 1;
+                  end
+                  @(posedge clk);
+                  #1;
+                  if (tx !== 1'b1) begin
+                      $display("FAIL: no stop bit for %h at t=%0t", value, $time);
+                      errors = errors + 1;
+                  end
+                  if (busy !== 1'b0) begin
+                      $display("FAIL: busy high after frame %h at t=%0t", value, $time);
+                      errors = errors + 1;
+                  end
+              end
+          endtask
+
+          initial begin
+              repeat (2) @(posedge clk);
+              #1 rst = 1'b0;
+              if (tx !== 1'b1) begin
+                  $display("FAIL: line not idle high after reset at t=%0t", $time);
+                  errors = errors + 1;
+              end
+              send(8'hA5);
+              send(8'h01);
+              send(8'h80);
+              send(8'h3C);
+              send(8'hFF);
+              if (errors == 0) $display("PASS: serial_tx");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: serial_tx
+  reference_solution:
+    path: serial_tx.v
+    content: |
+      module serial_tx (
+          input  wire       clk,
+          input  wire       rst,
+          input  wire       start,
+          input  wire [7:0] data,
+          output reg        tx,
+          output wire       busy
+      );
+          // One clock per bit: start bit, eight data bits least significant first, stop bit.
+          reg [3:0] position;
+          reg [7:0] shifter;
+
+          assign busy = (position != 4'd0);
+
+          always @(posedge clk) begin
+              if (rst) begin
+                  tx       <= 1'b1;
+                  position <= 4'd0;
+                  shifter  <= 8'd0;
+              end else if (position == 4'd0) begin
+                  tx <= 1'b1;
+                  if (start) begin
+                      tx       <= 1'b0;
+                      shifter  <= data;
+                      position <= 4'd1;
+                  end
+              end else if (position <= 4'd8) begin
+                  tx       <= shifter[0];
+                  shifter  <= {1'b0, shifter[7:1]};
+                  position <= position + 4'd1;
+              end else begin
+                  tx       <= 1'b1;
+                  position <= 4'd0;
+              end
+          end
+      endmodule

@@ -1,0 +1,14 @@
+category: debug
+top: traffic_light
+file: traffic_light.v
+instruction: |
+  `traffic_light.v` sequences a UK-style traffic signal:
+
+      module traffic_light (input wire clk, input wire rst, input wire tick,
+                            output wire red, output wire amber, output wire green);
+
+  The signal steps to the next phase on each rising clock edge at which `tick` is high and holds
+  otherwise. The phases, in order and repeating, are: red; red with amber; green; amber. The
+  synchronous, active-high `rst` returns it to red. An inspector reports that the signal goes
+  from green straight to red with no warning. Find the bug and fix the file in place; keep the
+  module name and ports.

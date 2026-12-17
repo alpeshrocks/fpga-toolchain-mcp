@@ -1,0 +1,12 @@
+category: debug
+top: signed_max
+file: signed_max.v
+instruction: |
+  `signed_max.v` should return the larger of two 8-bit two's-complement numbers:
+
+      module signed_max (input wire signed [7:0] a, input wire signed [7:0] b,
+                         output wire signed [7:0] max);
+
+  It is combinational. It works for two positive values, but the larger of -3 and 5 comes out as
+  -3. Find the bug and fix the file in place; keep the module name (the port declarations may
+  change as needed to be correct, but not their names or widths).

@@ -1,0 +1,14 @@
+category: debug
+top: small_fifo
+file: small_fifo.v
+instruction: |
+  `small_fifo.v` is a synchronous first-in first-out buffer with four 8-bit entries:
+
+      module small_fifo (input wire clk, input wire rst, input wire push, input wire pop,
+                         input wire [7:0] din, output wire [7:0] dout,
+                         output wire full, output wire empty);
+
+  `dout` always shows the oldest entry. A push is accepted when the buffer is not full, a pop when
+  it is not empty; both may happen in the same cycle. `full` must be high exactly when four
+  entries are stored. In the field the buffer never holds more than three entries. Find the bug
+  and fix the file in place; keep the module name and ports.

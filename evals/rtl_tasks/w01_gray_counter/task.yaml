@@ -1,0 +1,12 @@
+category: write
+top: gray_counter
+file: gray_counter.v
+instruction: |
+  Write a synthesisable Verilog module in `gray_counter.v`:
+
+      module gray_counter (input wire clk, input wire rst, input wire en, output wire [3:0] gray);
+
+  It is a 4-bit Gray-code counter clocked on the rising edge of `clk`. `rst` is a synchronous,
+  active-high reset that returns the output to 0. While `en` is high the counter advances by one
+  position per clock; while `en` is low it holds. The output sequence is the reflected binary Gray
+  code of 0, 1, 2, ... 15 and then wraps, so exactly one output bit changes on every step.

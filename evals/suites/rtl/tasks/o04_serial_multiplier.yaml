@@ -1,0 +1,168 @@
+id: o04_serial_multiplier
+category: optimise
+instruction: |
+  `multiplier.v` works but its single-cycle array multiplier is too large for the device:
+
+      module multiplier (input wire clk, input wire rst, input wire start,
+                         input wire [7:0] a, input wire [7:0] b,
+                         output reg [15:0] product, output reg done);
+
+  The interface contract is looser than the current implementation: `start` is high for one clock
+  cycle while the module is idle, and `a` and `b` are valid only during that cycle. Some time
+  later, at most 16 clock cycles after the start cycle, `done` must be high for exactly one cycle
+  with `product` equal to the unsigned product `a * b`; `product` then holds until the next
+  operation finishes. `start` is never raised again before `done`. The synchronous, active-high
+  `rst` returns the module to idle. Use the slack in that contract to reduce the area, keeping the
+  module name and the ports. The result is accepted when it meets the contract and Yosys
+  `synth_ice40` maps it to at most 60 LUTs (`SB_LUT4` cells).
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+environment:
+  files:
+    multiplier.v: |
+      module multiplier (
+          input  wire        clk,
+          input  wire        rst,
+          input  wire        start,
+          input  wire [7:0]  a,
+          input  wire [7:0]  b,
+          output reg  [15:0] product,
+          output reg         done
+      );
+          always @(posedge clk) begin
+              if (rst) begin
+                  product <= 16'd0;
+                  done    <= 1'b0;
+              end else begin
+                  done <= start;
+                  if (start)
+                      product <= a * b;
+              end
+          end
+      endmodule
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: multiplier.v
+    top: multiplier
+    testbench_top: hidden_tb
+    max_luts: 60
+    timing_mhz: 100.0
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg         clk = 1'b0;
+          reg         rst = 1'b1;
+          reg         start = 1'b0;
+          reg  [7:0]  a = 8'd0;
+          reg  [7:0]  b = 8'd0;
+          wire [15:0] product;
+          wire        done;
+          integer     errors = 0;
+          integer     i;
+          integer     waited;
+          reg  [31:0] state = 32'hC0FF_EE11;
+
+          multiplier dut (
+              .clk(clk), .rst(rst), .start(start), .a(a), .b(b), .product(product), .done(done)
+          );
+
+          always #5 clk = ~clk;
+
+          task multiply(input [7:0] x, input [7:0] y);
+              begin
+                  a = x;
+                  b = y;
+                  start = 1'b1;
+                  @(posedge clk);
+                  #1 start = 1'b0;
+                  // The operands are only guaranteed during the start cycle.
+                  a = ~x;
+                  b = ~y;
+                  waited = 1;
+                  while (done !== 1'b1 && waited <= 16) begin
+                      @(posedge clk);
+                      #1 waited = waited + 1;
+                  end
+                  if (done !== 1'b1) begin
+                      $display("FAIL: %0d * %0d: no done within 16 cycles at t=%0t", x, y, $time);
+                      errors = errors + 1;
+                  end else if (product !== x * y) begin
+                      $display("FAIL: %0d * %0d = %0d, expected %0d at t=%0t", x, y, product, x * y, $time);
+                      errors = errors + 1;
+                  end
+                  @(posedge clk);
+                  #1;
+                  if (done !== 1'b0) begin
+                      $display("FAIL: done longer than one cycle at t=%0t", $time);
+                      errors = errors + 1;
+                  end
+                  if (product !== x * y) begin
+                      $display("FAIL: product did not hold after done at t=%0t", $time);
+                      errors = errors + 1;
+                  end
+              end
+          endtask
+
+          initial begin
+              repeat (2) @(posedge clk);
+              #1 rst = 1'b0;
+              multiply(8'd0, 8'd0);
+              multiply(8'd1, 8'd255);
+              multiply(8'd255, 8'd255);
+              multiply(8'd128, 8'd2);
+              multiply(8'd13, 8'd17);
+              for (i = 0; i < 40; i = i + 1) begin
+                  state = state ^ (state << 13);
+                  state = state ^ (state >> 17);
+                  state = state ^ (state << 5);
+                  multiply(state[7:0], state[15:8]);
+              end
+              if (errors == 0) $display("PASS: multiplier");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: multiplier
+  reference_solution:
+    path: multiplier.v
+    content: |
+      module multiplier (
+          input  wire        clk,
+          input  wire        rst,
+          input  wire        start,
+          input  wire [7:0]  a,
+          input  wire [7:0]  b,
+          output reg  [15:0] product,
+          output reg         done
+      );
+          // Shift-and-add over eight cycles: one adder instead of an array multiplier.
+          // `product` doubles as the accumulator (high half) and the multiplier (low half).
+          reg [7:0] multiplicand;
+          reg [3:0] remaining;
+
+          wire [8:0] added = {1'b0, product[15:8]} + (product[0] ? {1'b0, multiplicand} : 9'd0);
+
+          always @(posedge clk) begin
+              if (rst) begin
+                  product      <= 16'd0;
+                  multiplicand <= 8'd0;
+                  remaining    <= 4'd0;
+                  done         <= 1'b0;
+              end else begin
+                  done <= 1'b0;
+                  if (remaining != 4'd0) begin
+                      product   <= {added, product[7:1]};
+                      remaining <= remaining - 4'd1;
+                      done      <= (remaining == 4'd1);
+                  end else if (start) begin
+                      product      <= {8'd0, b};
+                      multiplicand <= a;
+                      remaining    <= 4'd8;
+                  end
+              end
+          end
+      endmodule

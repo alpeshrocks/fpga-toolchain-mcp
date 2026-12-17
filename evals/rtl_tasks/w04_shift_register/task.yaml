@@ -1,0 +1,14 @@
+category: write
+top: shift_register
+file: shift_register.v
+instruction: |
+  Write a synthesisable Verilog module in `shift_register.v`:
+
+      module shift_register (input wire clk, input wire rst, input wire load, input wire shift,
+                             input wire [7:0] din, input wire serial_in,
+                             output reg [7:0] q, output wire serial_out);
+
+  An 8-bit register clocked on the rising edge of `clk`, with this priority on each edge:
+  synchronous active-high `rst` clears `q`; otherwise `load` copies `din` into `q`; otherwise
+  `shift` shifts `q` left by one, bringing `serial_in` into bit 0; otherwise `q` holds.
+  `serial_out` is always bit 7 of `q`.

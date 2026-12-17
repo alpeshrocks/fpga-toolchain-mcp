@@ -1,0 +1,14 @@
+category: optimise
+top: select_add
+file: select_add.v
+max_luts: 36
+instruction: |
+  `select_add.v` works but is larger than it needs to be:
+
+      module select_add (input wire sel, input wire [15:0] a, input wire [15:0] b,
+                         input wire [15:0] c, output wire [15:0] y);
+
+  It is combinational: `y` is `a + b` when `sel` is high and `a + c` when `sel` is low, truncated
+  to 16 bits. Keep that behaviour, the module name and the ports, and reduce the area. The result
+  is accepted when it still behaves the same and Yosys `synth_ice40` maps it to at most 36 LUTs
+  (`SB_LUT4` cells).

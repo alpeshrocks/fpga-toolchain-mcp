@@ -1,0 +1,13 @@
+category: optimise
+top: tick_divider
+file: tick_divider.v
+max_luts: 20
+instruction: |
+  `tick_divider.v` works but is larger than it needs to be:
+
+      module tick_divider (input wire clk, input wire rst, output wire tick);
+
+  After the synchronous, active-high `rst` is released, `tick` is high for one clock cycle in
+  every 200: low for 199 cycles, then high for one, repeating. Keep that behaviour, the module
+  name and the ports, and reduce the area. The result is accepted when it still behaves the same
+  and Yosys `synth_ice40` maps it to at most 20 LUTs (`SB_LUT4` cells).

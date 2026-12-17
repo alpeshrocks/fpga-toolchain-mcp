@@ -1,0 +1,79 @@
+id: w03_priority_encoder
+category: write
+instruction: |
+  Write a synthesisable, purely combinational Verilog module in `priority_encoder.v`:
+
+      module priority_encoder (input wire [7:0] req, output reg [2:0] index, output wire valid);
+
+  `valid` is high when any bit of `req` is set. `index` is the position of the highest set bit of
+  `req` (7 for bit 7, down to 0 for bit 0). When no bit is set, `index` is 0 and `valid` is low.
+  The design must not infer a latch.
+
+  Rules for every task in this suite: the design is one file of synthesisable Verilog-2005 with the
+  module name and ports given above. It may not call system tasks or functions other than `$signed`,
+  `$unsigned`, `$clog2` and `$bits`. It is graded by a hidden testbench.
+grader:
+  type: programmatic
+  config:
+    check: fpga_mcp.evals_adapter:check_rtl
+    file: priority_encoder.v
+    top: priority_encoder
+    testbench_top: hidden_tb
+    testbench: |
+      `timescale 1ns / 1ps
+      module hidden_tb;
+          reg  [7:0] req;
+          wire [2:0] index;
+          wire       valid;
+          integer    errors = 0;
+          integer    i;
+          integer    k;
+          reg  [2:0] expected;
+
+          priority_encoder dut (.req(req), .index(index), .valid(valid));
+
+          initial begin
+              for (i = 0; i < 256; i = i + 1) begin
+                  req = i[7:0];
+                  #1;
+                  expected = 3'd0;
+                  for (k = 0; k < 8; k = k + 1)
+                      if (req[k]) expected = k[2:0];
+                  if (valid !== (req != 8'd0)) begin
+                      $display("FAIL: req=%b valid=%b at t=%0t", req, valid, $time);
+                      errors = errors + 1;
+                  end
+                  if (index !== expected) begin
+                      $display("FAIL: req=%b index=%0d expected=%0d at t=%0t", req, index, expected, $time);
+                      errors = errors + 1;
+                  end
+              end
+              if (errors == 0) $display("PASS: priority_encoder");
+              $finish;
+          end
+      endmodule
+metadata:
+  top: priority_encoder
+  reference_solution:
+    path: priority_encoder.v
+    content: |
+      module priority_encoder (
+          input  wire [7:0] req,
+          output reg  [2:0] index,
+          output wire       valid
+      );
+          assign valid = |req;
+
+          always @* begin
+              casez (req)
+                  8'b1???????: index = 3'd7;
+                  8'b01??????: index = 3'd6;
+                  8'b001?????: index = 3'd5;
+                  8'b0001????: index = 3'd4;
+                  8'b00001???: index = 3'd3;
+                  8'b000001??: index = 3'd2;
+                  8'b0000001?: index = 3'd1;
+                  default:     index = 3'd0;
+              endcase
+          end
+      endmodule
