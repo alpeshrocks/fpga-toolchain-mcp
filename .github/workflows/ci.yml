@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      # The open-source FPGA tools. Tests marked `toolchain` skip for any tool that is absent,
+      # and tests marked `integration` skip because the sibling harness is not checked out.
+      - name: Install FPGA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends yosys iverilog verilator nextpnr-ice40 fpga-icestorm
+      - name: Install
+        run: uv sync --frozen
+      - name: Ruff
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Mypy
+        run: uv run mypy
+      - name: Suite is in sync with its sources
+        run: uv run python scripts/build_suite.py --check
+      - name: Pytest
+        run: uv run pytest
