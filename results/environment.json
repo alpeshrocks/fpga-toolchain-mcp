@@ -1,0 +1,33 @@
+{
+  "measured_at": "2026-12-16T12:20:25+00:00",
+  "server": "fpga-toolchain-mcp 0.1.0",
+  "protocol": "2026-07-28",
+  "transport": "stdio",
+  "platform": "Darwin 25.6.0 arm64",
+  "python": "3.12.11",
+  "runner": "local",
+  "sandbox": "seatbelt",
+  "tools": {
+    "verilator": "5.054",
+    "iverilog": "13.0",
+    "vvp": "13.0",
+    "yosys": "0.72+post",
+    "nextpnr-ice40": "installed, reports no version",
+    "icepack": "installed, reports no version",
+    "sby": "0.72",
+    "yices-smt2": "2.8.0"
+  },
+  "tools_not_installed": [
+    "nextpnr-ecp5",
+    "ecppack"
+  ],
+  "homebrew_packages": {
+    "icarus-verilog": "13.0",
+    "icestorm": "1.2",
+    "nextpnr-ice40": "0.11.1_2",
+    "sby": "0.72",
+    "verilator": "5.054",
+    "yices2": "2.8.0",
+    "yosys": "0.72"
+  }
+}

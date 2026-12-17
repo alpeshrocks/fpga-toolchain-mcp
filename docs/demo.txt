@@ -1,0 +1,53 @@
+$ fpga-mcp serve --transport stdio --root <tmp>        (protocol 2026-07-28)
+-> server/discover
+<- fpga-toolchain-mcp 0.1.0, supportedVersions=['2026-07-28'], extensions=['io.modelcontextprotocol/tasks']
+-> tools/list
+<- 11 tools: create_workspace, write_source, list_workspace, lint, simulate, synthesize, place_and_route, pack_bitstream, parse_report, summarize_waveform, prove
+-> resources/read fpga://toolchain
+<- sandbox=seatbelt; found: verilator 5.054, iverilog 13.0, vvp 13.0, yosys 0.72+post, nextpnr-ice40, icepack, sby 0.72, yices-smt2 2.8.0
+   not installed: nextpnr-ecp5, ecppack
+
+# 1. A workspace, and a counter with a bug in it (the enable is ignored)
+-> tools/call create_workspace {"label": "demo"}
+<- isError=false (0.00s) {"workspace": "ws_4d3df359a44913b3fb76913a3a9e4c0a"}
+-> tools/call write_source {"path": "counter.v", "content": "<540 characters>"}
+<- isError=false (0.00s) {"path": "counter.v", "bytes_written": 540}
+-> tools/call write_source {"path": "counter_tb.v", "content": "<1589 characters>"}
+<- isError=false (0.00s) {"path": "counter_tb.v", "bytes_written": 1589}
+-> tools/call write_source {"path": "counter_icestick.pcf", "content": "<443 characters>"}
+<- isError=false (0.00s) {"path": "counter_icestick.pcf", "bytes_written": 443}
+
+# 2. Lint is clean (the bug is behavioural); simulation says what failed and when
+-> tools/call lint {"files": ["counter.v"]}
+<- isError=false (0.41s) {"clean": true, "errors": 0, "warnings": 0, "diagnostics": []}
+-> tools/call simulate {"files": ["counter.v", "counter_tb.v"], "top": "counter_tb"}
+<- isError=false (0.26s) {"passed": false, "failure_count": 5, "first_failure_time": 96000, "time_unit": "1ps", "failures": ["FAIL: holds when disabled: count=8 expected=5 at t=96000", "FAIL: reaches maximum: count=2 expected=255 at t=2596000", "FAIL: wrap not asserted at maximum", "FAIL: wraps to zero: count=3 expected=0 at t=2606000", "FAIL: counter_tb with 4 errors"]}
+
+# 3. The waveform around the failure, as transitions instead of a VCD file
+-> tools/call summarize_waveform {"vcd_file": "counter_tb.vcd", "signals": ["counter_tb.en", "counter_tb.count"], "around": 96000, "before":...
+<- isError=false (0.01s) {"timescale": "1ps", "window_start": 71000, "window_end": 96000, "signals": [{"name": "counter_tb.en", "width": 1, "initial_value": "0", "transitions": [{"time": 96000, "value": "1"}], "truncated": false}, {"name": "counter_tb.count", "width": 8, "initial_value": "00000101", "transitions": [{"time": 75000, "value": "00000110"}, {"time": 85000, "value": "00000111"}, {"time": 95000, "value": "000...
+   (the VCD file is 16189 bytes; this summary is 548 bytes)
+
+# 4. The fix: count only when enabled
+-> tools/call write_source {"path": "counter.v", "content": "<548 characters>"}
+<- isError=false (0.00s) {"path": "counter.v", "bytes_written": 548}
+-> tools/call lint {"files": ["counter.v"]}
+<- isError=false (0.20s) {"clean": true, "errors": 0, "warnings": 0}
+-> tools/call simulate {"files": ["counter.v", "counter_tb.v"], "top": "counter_tb"}
+<- isError=false (0.23s) {"passed": true, "failure_count": 0, "finish_time": 2616000, "time_unit": "1ps"}
+
+# 5. Synthesis and place-and-route for an iCE40 HX1K
+-> tools/call synthesize {"files": ["counter.v"], "top": "counter", "target": "ice40"}
+<- isError=false (0.60s) {"luts": 12, "flip_flops": 8, "carries": 6, "brams": 0, "netlist": "build/counter.ice40.json"}
+-> tools/call place_and_route {"netlist": "build/counter.ice40.json", "device": "hx1k", "package": "tq144", "constraints": "counter_icest...
+   notifications/progress: 1/8 packing | 2/8 packed | 3/8 placing | 4/8 refining placement | 5/8 routing | 6/8 routed | 7/8 timing analysis | 8/8 finished
+<- isError=false (0.18s) {"timing_met": true, "max_frequency_mhz": 365.36, "failing_paths": 0, "routed_design": "build/counter.ice40.asc"}
+   logic cells: 15/1280 (1.17%)
+-> resources/read fpga://workspace/ws_4d.../logs/place_and_route-74a599dbb734
+<- 12124 bytes of nextpnr log (the structured result above was 1989 bytes)
+
+# 6. Bitstream
+-> tools/call pack_bitstream {"routed_design": "build/counter.ice40.asc"}
+<- isError=false (0.08s) {"bitstream": "build/counter.ice40.bin", "size_bytes": 32220, "sha256": "3ddc7863132f34312f61f32f19c84a57ef3dbf92ff2be81e2850208d6aa28aa8"}
+
+Done: 13 tool calls, 6855 bytes of structured results in total.

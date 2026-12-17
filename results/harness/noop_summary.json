@@ -1,0 +1,138 @@
+{
+  "run_id": "rtl-noop",
+  "suite": "rtl",
+  "agent": "noop",
+  "model": null,
+  "trials": 1,
+  "tasks": 20,
+  "metrics": {
+    "success_rate": {
+      "mean": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.16112515805281938,
+      "n": 20
+    },
+    "cost_per_success_usd": {
+      "mean": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n": 0
+    },
+    "steps_per_task": {
+      "mean": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n": 20
+    },
+    "tool_error_rate": {
+      "mean": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n": 0
+    },
+    "latency_ms": {
+      "p50": 0.027229514671489596,
+      "p90": 0.031928607495501644,
+      "p99": 0.04145768412854522
+    }
+  },
+  "extra_metrics": {
+    "area_met": {
+      "mean": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n": 4
+    },
+    "flip_flops": {
+      "mean": 16.25,
+      "ci_low": 4.25,
+      "ci_high": 28.0,
+      "n": 4
+    },
+    "fmax_mhz": {
+      "mean": 192.02,
+      "ci_low": 157.08,
+      "ci_high": 226.96,
+      "n": 2
+    },
+    "luts": {
+      "mean": 74.0,
+      "ci_low": 47.0,
+      "ci_high": 119.25,
+      "n": 4
+    },
+    "simulate_calls": {
+      "mean": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n": 20
+    },
+    "simulation_passed": {
+      "mean": 0.2,
+      "ci_low": 0.05,
+      "ci_high": 0.4,
+      "n": 20
+    },
+    "timing_met": {
+      "mean": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n": 2
+    },
+    "tool_calls": {
+      "mean": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n": 20
+    }
+  },
+  "by_category": {
+    "debug": {
+      "success_rate": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.32440756488388023,
+        "n": 8
+      }
+    },
+    "optimise": {
+      "success_rate": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.4898908364545973,
+        "n": 4
+      }
+    },
+    "write": {
+      "success_rate": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.32440756488388023,
+        "n": 8
+      }
+    }
+  },
+  "counts": {
+    "expected": 20,
+    "completed": 20,
+    "passed": 0,
+    "failed": 20,
+    "errored": 0
+  },
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "failure_taxonomy": {
+    "premature_stop": 20
+  },
+  "stop_reasons": {
+    "completed": 20
+  },
+  "unpriced_models": [],
+  "seed": 0,
+  "harness_version": "0.1.0"
+}
