@@ -1,0 +1,3 @@
+VCD info: dumpfile counter_tb.vcd opened for output.
+PASS: counter_tb
+counter_tb.v:57: $finish called at 2616000 (1ps)

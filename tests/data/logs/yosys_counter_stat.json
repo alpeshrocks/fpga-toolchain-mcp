@@ -1,0 +1,43 @@
+{
+   "creator": "Yosys 0.72+post (git sha1 ce77108c5df1b0fb4cbe2edbc2953d702f792bff, Release, AppleClang clang++ 21.0.0.21000401)",
+   "invocation": "stat -json ",
+   "modules": {
+      "\\counter": {
+         "num_wires":         21,
+         "num_wire_bits":     31,
+         "num_pub_wires":     21,
+         "num_pub_wire_bits": 31,
+         "num_ports":         5,
+         "num_port_bits":     12,
+         "num_memories":      0,
+         "num_memory_bits":   0,
+         "num_processes":     0,
+         "num_cells":         26,
+         "num_submodules":       0,
+         "num_cells_by_type": {
+            "SB_CARRY": 6,
+            "SB_DFFESR": 8,
+            "SB_LUT4": 12
+         }
+      }
+   },
+      "design": {
+         "num_wires":         21,
+         "num_wire_bits":     31,
+         "num_pub_wires":     21,
+         "num_pub_wire_bits": 31,
+         "num_ports":         5,
+         "num_port_bits":     12,
+         "num_memories":      0,
+         "num_memory_bits":   0,
+         "num_processes":     0,
+         "num_cells":         26,
+         "num_submodules":       0,
+         "num_cells_by_type": {
+            "SB_CARRY": 6,
+            "SB_DFFESR": 8,
+            "SB_LUT4": 12
+         }
+      }
+}
+

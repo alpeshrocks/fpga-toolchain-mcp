@@ -1,0 +1,47 @@
+{
+   "creator": "Yosys 0.72+post (git sha1 ce77108c5df1b0fb4cbe2edbc2953d702f792bff, Release, AppleClang clang++ 21.0.0.21000401)",
+   "invocation": "stat -json ",
+   "modules": {
+      "\\sync_fifo": {
+         "num_wires":         52,
+         "num_wire_bits":     82,
+         "num_pub_wires":     52,
+         "num_pub_wire_bits": 82,
+         "num_ports":         9,
+         "num_port_bits":     27,
+         "num_memories":      0,
+         "num_memory_bits":   0,
+         "num_processes":     0,
+         "num_cells":         43,
+         "num_submodules":       0,
+         "num_cells_by_type": {
+            "CCU2C": 9,
+            "LUT4": 11,
+            "PFUMX": 3,
+            "TRELLIS_DPR16X4": 2,
+            "TRELLIS_FF": 18
+         }
+      }
+   },
+      "design": {
+         "num_wires":         52,
+         "num_wire_bits":     82,
+         "num_pub_wires":     52,
+         "num_pub_wire_bits": 82,
+         "num_ports":         9,
+         "num_port_bits":     27,
+         "num_memories":      0,
+         "num_memory_bits":   0,
+         "num_processes":     0,
+         "num_cells":         43,
+         "num_submodules":       0,
+         "num_cells_by_type": {
+            "CCU2C": 9,
+            "LUT4": 11,
+            "PFUMX": 3,
+            "TRELLIS_DPR16X4": 2,
+            "TRELLIS_FF": 18
+         }
+      }
+}
+

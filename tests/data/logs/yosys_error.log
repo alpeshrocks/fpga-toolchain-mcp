@@ -1,0 +1,2 @@
+Warning: wire '\z' is assigned in a block at bad.v:9.9-9.18.
+bad.v:9: Warning: Identifier `\z' is implicitly declared.

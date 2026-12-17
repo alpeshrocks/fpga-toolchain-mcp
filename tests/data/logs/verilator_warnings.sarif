@@ -1,0 +1,92 @@
+{
+    "$schema": "https://json.schemastore.org/sarif-2.1.0-rtm.5.json",
+    "version": "2.1.0",
+    "runs": [
+        {
+            "tool": {
+                "driver": {
+                    "name": "Verilator",
+                    "version": "5.054 2026-11-01 rev vUNKNOWN-built20261101",
+                    "informationUri": "https://verilator.org",
+                    "rules": [
+                        {
+                            "id": "WIDTHTRUNC",
+                            "helpUri": "https://verilator.org/warn/WIDTHTRUNC?v=5.054"
+                        }
+                    ]
+                }
+            },
+            "invocations": [
+                {
+                    "commandLine": "--lint-only -Wall --diagnostics-sarif --diagnostics-sarif-output /work/verilator_warnings.sarif --top-module w w.v",
+                    "executionSuccessful": false
+                }
+            ],
+            "results": [
+                {
+                    "level": "warning",
+                    "message": {
+                        "text": "Operator VAR 'LAST' expects 4 bits on the Initial value, but Initial value's SUB generates 32 or 5 bits.\n... note: In instance 'w'\n... For warning description see https://verilator.org/warn/WIDTHTRUNC?v=5.054\n... Use \"/* verilator lint_off WIDTHTRUNC */\" and lint_on around source to disable this message.",
+                        "markdown": "```\n%Warning-WIDTHTRUNC: w.v:3:32: Operator VAR 'LAST' expects 4 bits on the Initial value, but Initial value's SUB generates 32 or 5 bits.\n                             : ... note: In instance 'w'\n    3 |     localparam [DIV_WIDTH-1:0] LAST = CLKS_PER_BIT - 1;\n      |                                ^~~~\n                     ... For warning description see https://verilator.org/warn/WIDTHTRUNC?v=5.054\n                     ... Use \"/* verilator lint_off WIDTHTRUNC */\" and lint_on around source to disable this message.\n\n```\n"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uri": "file:///work/w.v"
+                                },
+                                "region": {
+                                    "sourceLanguage": "systemverilog",
+                                    "startLine": 3,
+                                    "startColumn": 32,
+                                    "endColumn": 36,
+                                    "snippit": {
+                                        "text": "    localparam [DIV_WIDTH-1:0] LAST = CLKS_PER_BIT - 1;",
+                                        "markdown": "```\n    3 |     localparam [DIV_WIDTH-1:0] LAST = CLKS_PER_BIT - 1;\n      |                                ^~~~\n\n```\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "ruleId": "WIDTHTRUNC",
+                    "ruleIndex": 0
+                },
+                {
+                    "level": "warning",
+                    "message": {
+                        "text": "Operator VAR 'HALF' expects 4 bits on the Initial value, but Initial value's SUB generates 32 or 5 bits.\n... note: In instance 'w'",
+                        "markdown": "```\n%Warning-WIDTHTRUNC: w.v:4:32: Operator VAR 'HALF' expects 4 bits on the Initial value, but Initial value's SUB generates 32 or 5 bits.\n                             : ... note: In instance 'w'\n    4 |     localparam [DIV_WIDTH-1:0] HALF = (CLKS_PER_BIT / 2) - 1;\n      |                                ^~~~\n\n```\n"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uri": "file:///work/w.v"
+                                },
+                                "region": {
+                                    "sourceLanguage": "systemverilog",
+                                    "startLine": 4,
+                                    "startColumn": 32,
+                                    "endColumn": 36,
+                                    "snippit": {
+                                        "text": "    localparam [DIV_WIDTH-1:0] HALF = (CLKS_PER_BIT / 2) - 1;",
+                                        "markdown": "```\n    4 |     localparam [DIV_WIDTH-1:0] HALF = (CLKS_PER_BIT / 2) - 1;\n      |                                ^~~~\n\n```\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "ruleId": "WIDTHTRUNC",
+                    "ruleIndex": 0
+                },
+                {
+                    "level": "error",
+                    "message": {
+                        "text": "Exiting due to 2 warning(s)",
+                        "markdown": "```\n%Error: Exiting due to 2 warning(s)\n\n```\n"
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,2 @@
+bad.v:9: error: Could not find variable ``z'' in ``bad''
+1 error(s) during elaboration.

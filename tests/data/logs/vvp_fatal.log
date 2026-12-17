@@ -1,0 +1,4 @@
+ERROR: fatal_tb.v:6: a was 3
+       Time: 10000  Scope: fatal_tb
+FATAL: fatal_tb.v:7: giving up
+       Time: 15000  Scope: fatal_tb

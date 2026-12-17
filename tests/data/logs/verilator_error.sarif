@@ -1,0 +1,59 @@
+{
+    "$schema": "https://json.schemastore.org/sarif-2.1.0-rtm.5.json",
+    "version": "2.1.0",
+    "runs": [
+        {
+            "tool": {
+                "driver": {
+                    "name": "Verilator",
+                    "version": "5.054 2026-11-01 rev vUNKNOWN-built20261101",
+                    "informationUri": "https://verilator.org",
+                    "rules": [
+
+                    ]
+                }
+            },
+            "invocations": [
+                {
+                    "commandLine": "--lint-only -Wall --diagnostics-sarif --diagnostics-sarif-output /work/verilator_error.sarif --top-module bad bad.v",
+                    "executionSuccessful": false
+                }
+            ],
+            "results": [
+                {
+                    "level": "error",
+                    "message": {
+                        "text": "Can't find definition of variable: 'z'\n... See the manual at https://verilator.org/verilator_doc.html?v=5.054 for more assistance.",
+                        "markdown": "```\n%Error: bad.v:9:9: Can't find definition of variable: 'z'\n    9 |         z <= 1'b0;\n      |         ^\n        ... See the manual at https://verilator.org/verilator_doc.html?v=5.054 for more assistance.\n\n```\n"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uri": "file:///work/bad.v"
+                                },
+                                "region": {
+                                    "sourceLanguage": "systemverilog",
+                                    "startLine": 9,
+                                    "startColumn": 9,
+                                    "endColumn": 10,
+                                    "snippit": {
+                                        "text": "        z <= 1'b0;",
+                                        "markdown": "```\n    9 |         z <= 1'b0;\n      |         ^\n\n```\n"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "level": "error",
+                    "message": {
+                        "text": "Exiting due to 1 error(s)",
+                        "markdown": "```\n%Error: Exiting due to 1 error(s)\n\n```\n"
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,14 @@
+$ yosys -s .jobs/synthesize-2785bae8bbf7/synth.ys
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.72+post (git sha1 ce77108c5df1b0fb4cbe2edbc2953d702f792bff, Release, AppleClang clang++ 21.0.0.21000401)
+
+-- Executing script file `.jobs/synthesize-2785bae8bbf7/synth.ys' --
+
+1. Executing Verilog-2005 frontend: bad2.v
+bad2.v:2: ERROR: syntax error, unexpected TOK_ALWAYS, expecting ';'
+Parsing SystemVerilog input from `bad2.v' to AST representation.

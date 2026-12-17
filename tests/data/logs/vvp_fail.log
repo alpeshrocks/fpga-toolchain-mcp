@@ -1,0 +1,7 @@
+VCD info: dumpfile counter_tb.vcd opened for output.
+FAIL: counts when enabled: count=10 expected=5 at t=66000
+FAIL: holds when disabled: count=10 expected=5 at t=96000
+FAIL: reaches maximum: count=254 expected=255 at t=2596000
+FAIL: wrap not asserted at maximum
+FAIL: counter_tb with 4 errors
+counter_tb.v:57: $finish called at 2616000 (1ps)
