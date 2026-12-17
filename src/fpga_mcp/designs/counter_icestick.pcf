@@ -1,0 +1,15 @@
+# Pin constraints for the counter on an iCE40-HX1K-TQ144 (pin numbers from the
+# open iCEstick evaluation board documentation). clk is the 12 MHz oscillator;
+# the low five count bits drive the on-board LEDs, the rest go to header J3.
+set_io clk 21
+set_io rst 78
+set_io en 79
+set_io count[0] 99
+set_io count[1] 98
+set_io count[2] 97
+set_io count[3] 96
+set_io count[4] 95
+set_io count[5] 62
+set_io count[6] 61
+set_io count[7] 60
+set_io wrap 56
