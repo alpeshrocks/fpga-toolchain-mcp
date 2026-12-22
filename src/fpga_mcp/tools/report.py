@@ -104,22 +104,28 @@ def parse_report(
     )
 
 
-_CELL_ROW = re.compile(r"^\s+(?P<count>\d+)\s+(?P<cell>[A-Z$\\][A-Za-z0-9_$\\]*)$")
+_CELL = r"(?P<cell>[A-Z$\\][A-Za-z0-9_$\\]*)"
+# Current Yosys prints "   12   SB_LUT4"; releases before the statistics table was
+# redesigned (0.33, as packaged by Ubuntu 24.04, is one) print "  SB_LUT4      12".
+_CELL_ROWS = (
+    re.compile(rf"^\s+(?P<count>\d+)\s+{_CELL}$"),
+    re.compile(rf"^\s+{_CELL}\s+(?P<count>\d+)$"),
+)
 
 
 def _cells_from_log(text: str) -> dict[str, int]:
     """Read the last cell-count table of a Yosys log.
 
     Yosys prints a statistics table after several passes; the last one
-    describes the final netlist. A cell row is a count followed by a cell type
-    in capitals; the surrounding rows ("21 wires", "5 ports") are lower case.
-    The table's heading differs between Yosys versions, so the rows themselves
-    are what is matched.
+    describes the final netlist. A cell row pairs a count with a cell type in
+    capitals, in either order; the surrounding rows ("21 wires", "Number of
+    wires: 21") do not have that shape. The table's heading and column order
+    differ between Yosys versions, so the rows themselves are what is matched.
     """
     last_table: dict[str, int] = {}
     table: dict[str, int] = {}
     for line in text.splitlines():
-        row = _CELL_ROW.match(line)
+        row = next((m for m in (p.match(line) for p in _CELL_ROWS) if m is not None), None)
         if row is not None:
             table[row["cell"].lstrip("$\\")] = int(row["count"])
         elif table:

@@ -7,6 +7,11 @@ on:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    env:
+      # The lock file names the evaluation harness as a sibling path dependency of the
+      # optional `evals` extra. It is not checked out in this job, so every uv command
+      # uses the lock as written instead of re-resolving it.
+      UV_FROZEN: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

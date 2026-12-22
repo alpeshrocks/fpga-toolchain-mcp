@@ -442,6 +442,31 @@ class TestParseReport:
         assert report.source_bytes is not None
         assert report.source_bytes > 1000
 
+    def test_the_statistics_table_of_older_yosys_releases(self, ctx: ToolContext) -> None:
+        """Found on the first hosted CI run: Ubuntu 24.04 ships Yosys 0.33, whose
+        statistics table puts the cell type before the count."""
+        log = (
+            "2.27. Printing statistics.\n"
+            "\n"
+            "=== counter ===\n"
+            "\n"
+            "   Number of wires:                 21\n"
+            "   Number of wire bits:             31\n"
+            "   Number of public wires:          21\n"
+            "   Number of public wire bits:      31\n"
+            "   Number of memories:               0\n"
+            "   Number of memory bits:            0\n"
+            "   Number of processes:              0\n"
+            "   Number of cells:                 26\n"
+            "     SB_CARRY                        6\n"
+            "     SB_DFFESR                       8\n"
+            "     SB_LUT4                        12\n"
+            "\n"
+            "2.28. Executing CHECK pass (checking for obvious problems).\n"
+        )
+        report = tools.parse_report(ctx, "yosys", text=log)
+        assert report.cell_breakdown == {"SB_CARRY": 6, "SB_DFFESR": 8, "SB_LUT4": 12}
+
     def test_a_place_and_route_log(self, ctx: ToolContext, loaded: str) -> None:
         synthesis = tools.synthesize(ctx, loaded, ["counter.v"], top="counter")
         assert synthesis.netlist is not None
